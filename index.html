@@ -188,10 +188,13 @@
               </form>
             </div>
 
-            <div class="panel-box">
+           <div class="panel-box">
               <div class="panel-header">
                 <h3>Últimas Sesiones</h3>
-                <span class="hint" id="logs-total-count">0 registros</span>
+                <div style="display:flex; align-items:center; gap:0.6rem;">
+                  <span class="hint" id="logs-total-count">0 registros</span>
+                  <button type="button" id="btn-clear-logs" class="secondary-btn" style="padding:0.25rem 0.6rem; font-size:0.76rem;">Limpiar</button>
+                </div>
               </div>
               <div id="sessions-history" class="sessions-list"></div>
             </div>

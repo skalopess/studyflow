@@ -251,6 +251,17 @@ function bindEvents() {
     addStudyLog(subjectId, minutes, note || 'Estudio manual');
     document.getElementById('log-note').value = '';
   });
+
+  // Limpiar todas las sesiones registradas
+  document.getElementById('btn-clear-logs').addEventListener('click', () => {
+    if (state.logs.length === 0) return;
+    if (confirm('¿Borrar todas las sesiones registradas? Las horas acumuladas volverán a 0.')) {
+      state.logs = [];
+      saveState();
+      renderAll();
+      showToast('Historial de sesiones borrado');
+    }
+  });
 }
 
 function openSubjectModal(subject = null) {
@@ -624,10 +635,22 @@ function renderFocusSelectorsAndLogs() {
           <strong>${subj ? escapeHtml(subj.name) : 'Asignatura eliminada'} — ${escapeHtml(log.note)}</strong>
           <span>${dateStr}</span>
         </div>
-        <span class="kpi-badge accent">+${log.minutes} min</span>
+        <div style="display:flex; align-items:center; gap:0.45rem;">
+          <span class="kpi-badge accent">+${log.minutes} min</span>
+          <button type="button" class="icon-btn del" data-del-log="${log.id}" title="Borrar sesión">&times;</button>
+        </div>
       </div>
     `;
   }).join('');
+
+  historyEl.querySelectorAll('[data-del-log]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.logs = state.logs.filter(l => l.id !== btn.dataset.delLog);
+      saveState();
+      renderAll();
+      showToast('Sesión eliminada');
+    });
+  });
 }
 
 function loadDemoData(notify = true) {
