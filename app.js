@@ -9,6 +9,7 @@ const STATUS_CONFIG = {
 
 let state = loadState();
 let selectedColor = '#6366f1';
+let expandedSubjects = new Set ();
 
 // Estado del temporizador
 let timer = {
@@ -482,6 +483,7 @@ function renderSubjects() {
     const stats = getSubjectStats(s);
     const d = daysUntil(s.examDate);
     const dateFormatted = new Date(s.examDate + 'T00:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+    const isExpanded = expandedSubjects.has(s.id);
 
     const topicsHtml = (s.topics || []).map(t => `
       <div class="topic-row">
@@ -506,39 +508,59 @@ function renderSubjects() {
     `).join('');
 
     return `
-      <article class="subject-card">
+      <article class="subject-card ${isExpanded ? '' : 'collapsed'}">
         <div class="subject-card-bar" style="background:${s.color}"></div>
         <div class="subject-card-body">
-          <div class="subject-card-header">
+          <div class="subject-card-summary" data-toggle-subj="${s.id}">
             <div>
               <h3>${escapeHtml(s.name)}</h3>
               <span class="hint">Examen: ${dateFormatted} (${d >= 0 ? `en ${d} días` : 'pasado'})</span>
             </div>
-            <div class="icon-actions">
-              <button class="icon-btn" data-edit-subj="${s.id}" title="Editar">✎</button>
-              <button class="icon-btn del" data-del-subj="${s.id}" title="Eliminar">🗑</button>
+            <button type="button" class="subject-toggle-btn" title="${isExpanded ? 'Encoger' : 'Desplegar'}">
+              ${isExpanded ? '▲' : '▼'}
+            </button>
+          </div>
+
+          <div class="subject-collapsible" style="display:${isExpanded ? 'flex' : 'none'}; flex-direction:column; gap:1rem;">
+            <div class="subject-card-header">
+              <span class="hint">Acciones de asignatura</span>
+              <div class="icon-actions">
+                <button class="icon-btn" data-edit-subj="${s.id}" title="Editar">✎</button>
+                <button class="icon-btn del" data-del-subj="${s.id}" title="Eliminar">🗑</button>
+              </div>
             </div>
-          </div>
 
-          <div class="subject-stats">
-            <span>Progreso: <strong>${stats.progress}%</strong></span>
-            <span>Estudio: <strong>${stats.hoursStudied}h / ${s.goalHours}h</strong></span>
-          </div>
+            <div class="subject-stats">
+              <span>Progreso: <strong>${stats.progress}%</strong></span>
+              <span>Estudio: <strong>${stats.hoursStudied}h / ${s.goalHours}h</strong></span>
+            </div>
 
-          <div class="topics-list">
-            ${topicsHtml || '<span class="hint">Sin temas añadidos aún.</span>'}
-          </div>
+            <div class="topics-list">
+              ${topicsHtml || '<span class="hint">Sin temas añadidos aún.</span>'}
+            </div>
 
-          <form class="add-topic-form" data-add-topic-form="${s.id}">
-            <input type="text" placeholder="Nuevo tema (ej. Tema 3: Redes)..." required />
-            <button type="submit" class="secondary-btn">+</button>
-          </form>
+            <form class="add-topic-form" data-add-topic-form="${s.id}">
+              <input type="text" placeholder="Nuevo tema (ej. Tema 3: Redes)..." required />
+              <button type="submit" class="secondary-btn">+</button>
+            </form>
+          </div>
         </div>
       </article>
     `;
   }).join('');
 
-  // Delegación de eventos en tarjetas de asignatura
+  container.querySelectorAll('[data-toggle-subj]').forEach(el => {
+    el.addEventListener('click', () => {
+      const id = el.dataset.toggleSubj;
+      if (expandedSubjects.has(id)) {
+        expandedSubjects.delete(id);
+      } else {
+        expandedSubjects.add(id);
+      }
+      renderSubjects();
+    });
+  });
+
   container.querySelectorAll('[data-edit-subj]').forEach(btn => {
     btn.addEventListener('click', () => {
       const subj = state.subjects.find(s => s.id === btn.dataset.editSubj);
@@ -549,6 +571,7 @@ function renderSubjects() {
   container.querySelectorAll('[data-del-subj]').forEach(btn => {
     btn.addEventListener('click', () => {
       if (confirm('¿Eliminar esta asignatura y todos sus temas?')) {
+        expandedSubjects.delete(btn.dataset.delSubj);
         state.subjects = state.subjects.filter(s => s.id !== btn.dataset.delSubj);
         saveState();
         renderAll();
